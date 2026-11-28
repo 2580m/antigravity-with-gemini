@@ -27,6 +27,14 @@ Then in `https://gemini.google.com`:
 2. Paste the `https://.../mcp` URL (leave **Other settings / Client ID & Secret** blank for OAuth 2.1 Dynamic Client Registration).
 3. Enter the 8-character one-time pairing code on the authorization page and click **Connect**.
 
+## Recommended Prompt Setup (Optional)
+
+Gemini Web defaults to general Q&A behavior and often starts new chats at **low** thinking level. While optional, pairing **`4 Neon` + `Medium` thinking (Chat mode)** with engineering instructions significantly improves planning and code review quality:
+
+- **Default model/thinking preferences**: `a2g prefs` defaults to `Neon` + `medium` (customizable via `a2g prefs set --model <name> --thinking low|medium|high`).
+- **Built-in MCP `instructions`**: `a2g-bridge` automatically sends a concise engineering workflow instruction block alongside its untrusted-workspace warning.
+- **Dedicated Gem (Recommended)**: Create a dedicated coding Gem at `https://gemini.google.com/gems/view` with the full engineering prompt (see [README.zh-CN.md](README.zh-CN.md#推荐提示词配置可选强烈建议)) so it applies at full system-prompt priority without affecting everyday chats.
+
 ## Documentation
 
 - [Architecture](docs/architecture.md)
