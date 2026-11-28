@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="100%" height="auto" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="geminiGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#8b5cf6"/>
+    </linearGradient>
+    <linearGradient id="bridgeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="agyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="300" rx="16" fill="url(#bgGrad)"/>
+  <rect x="1" y="1" width="958" height="298" rx="15" fill="none" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- Node 1: Gemini Web -->
+  <g transform="translate(36, 42)">
+    <rect width="210" height="110" rx="12" fill="#1e293b" stroke="url(#geminiGrad)" stroke-width="2"/>
+    <rect x="0" y="0" width="210" height="6" rx="3" fill="url(#geminiGrad)"/>
+    <text x="105" y="34" fill="#f8fafc" font-size="16" font-weight="700" text-anchor="middle">Gemini Web</text>
+    <text x="105" y="56" fill="#94a3b8" font-size="12" text-anchor="middle">4 Neon (Medium) + Engineering Skill</text>
+    <text x="105" y="78" fill="#cbd5e1" font-size="12" text-anchor="middle">架构推理 · 执行规划 · 独立审查</text>
+    <text x="105" y="96" fill="#60a5fa" font-size="11" text-anchor="middle">关联应用 → 自定义 MCP 连接器</text>
+  </g>
+
+  <!-- Node 2: A2G Bridge -->
+  <g transform="translate(365, 32)">
+    <rect width="230" height="130" rx="12" fill="#1e293b" stroke="url(#bridgeGrad)" stroke-width="2"/>
+    <rect x="0" y="0" width="230" height="6" rx="3" fill="url(#bridgeGrad)"/>
+    <text x="115" y="32" fill="#f8fafc" font-size="16" font-weight="700" text-anchor="middle">A2G Bridge</text>
+    <text x="115" y="52" fill="#34d399" font-size="12" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" text-anchor="middle">127.0.0.1:48766 (Loopback)</text>
+    <text x="115" y="74" fill="#cbd5e1" font-size="12" text-anchor="middle">10 个只读 MCP 工具 (StreamableHTTP)</text>
+    <text x="115" y="94" fill="#cbd5e1" font-size="12" text-anchor="middle">OAuth 2.1 (DCR + PKCE S256) + 配对码</text>
+    <text x="115" y="114" fill="#94a3b8" font-size="11" text-anchor="middle">Cloudflare Quick / Named Tunnel</text>
+  </g>
+
+  <!-- Node 3: Antigravity Harness -->
+  <g transform="translate(714, 42)">
+    <rect width="210" height="110" rx="12" fill="#1e293b" stroke="url(#agyGrad)" stroke-width="2"/>
+    <rect x="0" y="0" width="210" height="6" rx="3" fill="url(#agyGrad)"/>
+    <text x="105" y="34" fill="#f8fafc" font-size="16" font-weight="700" text-anchor="middle">Antigravity Harness</text>
+    <text x="105" y="56" fill="#94a3b8" font-size="12" text-anchor="middle">本地编码执行端 (CLI: a2g)</text>
+    <text x="105" y="78" fill="#cbd5e1" font-size="12" text-anchor="middle">代码编辑 · 终端构建 · 测试 · Git</text>
+    <text x="105" y="96" fill="#fbbf24" font-size="11" text-anchor="middle">Playwright MCP / 内置浏览器控制</text>
+  </g>
+
+  <!-- Node 4: Local Workspace -->
+  <g transform="translate(365, 206)">
+    <rect width="230" height="62" rx="10" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+    <text x="115" y="27" fill="#f8fafc" font-size="14" font-weight="700" text-anchor="middle">本地代码工作区 (Workspace)</text>
+    <text x="115" y="47" fill="#94a3b8" font-size="11" text-anchor="middle">realpath 防逃逸 · 默认拦截 .env* / 密钥</text>
+  </g>
+
+  <!-- Data Plane Arrow: Gemini Web <-> A2G Bridge -->
+  <line x1="252" y1="97" x2="357" y2="97" stroke="#34d399" stroke-width="2" marker-start="url(#arrowGreen)" marker-end="url(#arrowGreen)"/>
+  <text x="305" y="84" fill="#34d399" font-size="11" font-weight="600" text-anchor="middle">数据面 (MCP)</text>
+  <text x="305" y="114" fill="#94a3b8" font-size="10" text-anchor="middle">HTTPS + OAuth 2.1</text>
+
+  <!-- Control Plane Arc: Antigravity <-> Gemini Web -->
+  <path d="M 819 38 C 819 8, 141 8, 141 38" fill="none" stroke="#60a5fa" stroke-width="1.8" stroke-dasharray="6,4" marker-start="url(#arrowBlue)" marker-end="url(#arrowBlue)"/>
+  <rect x="370" y="4" width="220" height="20" rx="10" fill="#0f172a" stroke="#3b82f6" stroke-width="1"/>
+  <text x="480" y="18" fill="#93c5fd" font-size="11" font-weight="600" text-anchor="middle">控制面：[A2G] 状态消息 (&lt; 1 KB)</text>
+
+  <!-- Bridge -> Workspace (Read-Only) -->
+  <line x1="480" y1="166" x2="480" y2="200" stroke="#34d399" stroke-width="2" marker-end="url(#arrowGreen)"/>
+  <text x="440" y="188" fill="#34d399" font-size="11" font-weight="600" text-anchor="end">只读按需拉取</text>
+
+  <!-- Antigravity -> Workspace (Read/Write/Test) -->
+  <path d="M 819 156 L 819 237 L 603 237" fill="none" stroke="#fbbf24" stroke-width="2" marker-end="url(#arrowAmber)"/>
+  <text x="725" y="226" fill="#fbbf24" font-size="11" font-weight="600" text-anchor="middle">写入修改 · 运行测试 · a2g record</text>
+</svg>

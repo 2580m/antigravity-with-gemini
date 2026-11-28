@@ -1,92 +1,160 @@
+<div align="center">
+
 # Antigravity with Gemini
 
-[English](README.md) | **简体中文**
+_✨ Gemini 负责思考，Antigravity 负责干活 ✨_
 
-> Gemini 负责思考，Antigravity 负责干活。
+把已订阅的 **Gemini 网页版** 变成 **Antigravity** 编码会话的规划与独立审查大脑。<br>
+Read-Only MCP · OAuth 2.1 (DCR + PKCE) · Cloudflare Tunnel · Antigravity Skill
 
-## 这是什么
+<p>
+  <a href="https://github.com/2580m/antigravity-with-gemini/releases"><img alt="Version" src="https://img.shields.io/badge/version-0.1.0-287fb8?style=flat-square"></a>
+  <img alt="Node" src="https://img.shields.io/badge/node-%3E%3D20-339933?style=flat-square&logo=node.js&logoColor=white">
+  <img alt="MCP" src="https://img.shields.io/badge/MCP-StreamableHTTP-7658c7?style=flat-square">
+  <img alt="OAuth" src="https://img.shields.io/badge/OAuth-2.1%20%2B%20PKCE-059669?style=flat-square">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-191%20passed-10b981?style=flat-square">
+  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/github/license/2580m/antigravity-with-gemini?style=flat-square"></a>
+  <a href="https://github.com/2580m/antigravity-with-gemini/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/2580m/antigravity-with-gemini?style=flat-square"></a>
+</p>
 
-把你已订阅的 **Gemini 网页版（`gemini.google.com`）** 变成 **Antigravity** 编码会话的规划与审查大脑，而代码编辑、终端执行、Git 操作和测试完全保留在本地 Antigravity 手里。
+**[快速开始](#-快速开始)** · **[核心能力](#-核心能力)** · **[提示词与加速配置](#️-配置与进阶优化)** · **[指令参考](#-指令表)** · **[English](README.en.md)**<br>
+[架构设计](docs/architecture.md) · [A2G 协议](docs/protocol.md) · [安全威胁模型](docs/security.md) · [问题反馈](https://github.com/2580m/antigravity-with-gemini/issues)
 
-* 不用 API Key，不做逆向代理——直接使用 Gemini 网页版原生的 **关联应用 → `+ 自定义` → 连接到 MCP 服务器**。
-* 你的代码仓库永远不会被整体上传——Gemini 通过一条受 OAuth 2.1 + 一次性配对码保护的 **纯只读 MCP** 连接，按需读取它真正需要的那几行代码和真实 `git diff`。
+<sub>Windows x64 · macOS · Linux</sub>
 
-## 工作原理
+</div>
 
-```text
-             ┌───────────────────────────┐
-             │        Gemini 网页版      │
-             │   推理 / 规划 / 独立审查  │
-             └──────────┬──────────▲─────┘
-                        │          │
-               MCP      │          │ 浏览器控制面
-              数据面    │          │ （[A2G] 消息 < 1 KB）
-                        ▼          │
-             ┌─────────────────────┐
-             │      A2G Bridge     │   仅监听 127.0.0.1:48766
-             │  10 个只读 MCP 工具 │   OAuth 2.1 (DCR + PKCE S256)
-             │  OAuth + 一次性配对 │   Cloudflare Quick / Named Tunnel
-             └──────────┬──────────┘
-                        │  只读
-                        ▼
-             ┌─────────────────────┐          ┌─────────────────────┐
-             │     本地工作区      │◀─────────│ Antigravity Harness │
-             └─────────────────────┘ 编辑/git │  Shell / 测试 / 修复 │
-                                              └─────────────────────┘
-```
+<br>
 
-* **控制面**：Antigravity 与 Gemini 网页版之间仅交换极简的 `[A2G]` 状态消息（`INIT → PLAN → EXECUTED → REVIEW → DONE`），绝不粘贴大段代码或日志。
-* **数据面（10 个只读 MCP 工具）**：`workspace_info`、`list_directory`、`read_file`、`read_image`、`search_workspace`、`git_status`、`git_diff`、`test_status`、`execution_summary`、`execution_output`。
-* **独立审查闭环**：Antigravity 执行完成后先用 `a2g record` 登记执行结果与脱敏测试输出，再发 `EXECUTED`；Gemini 通过 MCP 亲自检查真实 `git_diff` 和 `execution_output` 后决定继续 `PLAN` 还是 `DONE`。
+> [!NOTE]
+> **不用 API Key、不装浏览器逆向插件、不碰 Google Cookie。**  
+> 本项目直接对接 Gemini 网页版原生的 **「关联应用 → `+ 自定义` → 连接到 MCP 服务器」**，通过受 OAuth 2.1 与一次性配对码保护的**纯只读 MCP 通道**，让云端 Gemini 按需读取你本地工作区真正需要的那几行代码与真实 `git diff`。
 
-## 上下文保真度实测
+---
 
-在本仓库（93 个文件 / 470 KB，不含 `.git`/`node_modules`/`dist`）上的实测结果：
+## 📖 核心能力
+
+| 场景 | 能力 |
+| --- | --- |
+| **原生 MCP 接入** | 无状态 Streamable HTTP `/mcp` 端点，完整实现 OAuth 2.1（RFC 8414 发现、RFC 7591 动态客户端注册、PKCE S256、Refresh Token 轮换与吊销） |
+| **10 个只读工具** | `workspace_info`、`list_directory`、`read_file`、`read_image`、`search_workspace`（优先 ripgrep）、`git_status`、`git_diff`、`test_status`、`execution_summary`、`execution_output` |
+| **构造级只读安全** | 服务端不存在任何写文件、删文件或执行命令工具；`realpath` 规范化拦截 `../` 与软链接逃逸；默认屏蔽 `.env*`、私钥、SSH、凭据文件 |
+| **独立审查闭环** | 本地执行后通过 `a2g record` 记录改动与脱敏测试输出；Gemini 亲自核查真实 `git_diff` 与 `execution_output`，绝不轻信口头汇报 |
+| **双模式公网隧道** | 开箱支持 Cloudflare Quick Tunnel（免注册临时地址）与 Named Tunnel（自定义固定域名，如 `a2g.example.com`，重启免重配） |
+
+---
+
+## 🔗 运行链路
+
+<p align="center">
+  <img src="./assets/readme/runtime-map.svg" width="100%" alt="Gemini Web 与本地 A2G Bridge、本地代码工作区及 Antigravity Harness 的控制面与数据面运行链路" />
+</p>
+
+**控制面**（极简 `[A2G]` 状态消息 `< 1 KB`）与**数据面**（只读 MCP 按需分页拉取）严格解耦：聊天窗口永远不会被大段源码和日志撑爆，每个工作区拥有独立的令牌受众与安全边界。
+
+---
+
+## 📊 上下文保真度实测
+
+在本仓库（93 个文件 / 470 KB，不含 `.git`、`node_modules`、`dist`）上的基准实测结果：
 
 | 维度 | 实测指标 | 上下文丢失率 | 说明 |
-| :--- | :--- | :--- | :--- |
-| **`read_file` 读代码** | 最大文件 `src/cli/index.ts`（1291 行），单页 400 行，分 4 页读完 | **0.00%**（0 字节丢失） | 分页拼接后与原文件逐字节一致 |
+|:---:|:---|:---:|:---|
+| **`read_file` 读代码** | 最大文件 `src/cli/index.ts`（1291 行），单页 400 行，分 4 页读完 | **0.00%**（0 字节丢失） | 跨页拼接后与原文件逐字节完全一致 |
 | **`git_diff` 看改动** | 默认 64 KB/页（最大 256 KB/页），按行边界切分 | **0.00%** | 不切碎单行，翻页即可无损读完 |
-| **`search_workspace`** | `ripgrep` 搜 `Workspace`：148 条全部命中 | **0.00%**（≤ 200 条） | 默认 `limit=50`，最大 `200`，超限时标记 `truncated: true` |
-| **控制面消息体积** | `INIT`: **222 B**；`EXECUTED`: **196 B** | 仅占全仓可见源码 **0.058%** | 聊天窗口不被大段源码和日志撑爆 |
-| **目录降噪过滤** | 93 文件 / 470 KB → MCP 可见 67 文件 / 384 KB | 过滤 **18.3%** 噪声 | 自动屏蔽 `pnpm-lock.yaml`、`.npmrc`、`.env*` 等锁文件与敏感文件 |
-| **`execution_output` 日志** | 32.7 KB（800 行）测试日志 → 脱敏输出 **8.1 KB** | 超长日志截断约 **75%** | 防止日志撑爆上下文与泄密，含私钥块会整段拦截 |
-| **跨对话 `HANDOFF`** | `goal` ≤ 500 字、`completed`/`issues` ≤ 800 字、`nextStep` ≤ 400 字 | 仅保留结构化摘要 | 换新对话时丢失历史口头推理，代码事实重新通过 MCP 拉取 |
+| **`search_workspace`** | `ripgrep` 搜 `Workspace`：148 条全部命中 | **0.00%**（≤ 200 条） | 默认 `limit=50`，最大 `200`，超限标记 `truncated: true` |
+| **控制面消息体积** | `INIT`: **222 B**；`EXECUTED`: **196 B** | 仅占全仓可见源码 **0.058%** | 对话上下文干净，不粘贴源码与原始日志 |
+| **目录降噪过滤** | 93 文件 / 470 KB → MCP 可见 67 文件 / 384 KB | 过滤 **18.3%** 噪声 | 自动隐藏 `pnpm-lock.yaml`、`.npmrc`、`.env*` 等锁文件与敏感文件 |
+| **`execution_output`** | 32.7 KB（800 行）测试日志 → 脱敏输出 **8.1 KB** | 超长日志截断约 **75%** | 自动脱敏 Token/路径，含私钥块时整段拦截 |
+| **跨对话 `HANDOFF`** | `goal` ≤ 500 字、`completed`/`issues` ≤ 800 字、`nextStep` ≤ 400 字 | 仅保留结构化进度摘要 | 换新对话时代码事实重新由 MCP 实时拉取 |
 
-> **小结**：单对话内代码与 `git diff` 经由分页可做到 **0% 丢失**；实际使用中搭配 **`4 Neon + 中思考`** 可避免低思考模型读完第一页（400 行）后不继续翻页的漏读问题。
+---
 
-## 快速开始
+## 💿 快速开始
 
-环境要求：Node.js ≥ 20、git、`cloudflared`。
+环境要求：**Node.js ≥ 20**、**git**、**`cloudflared`**（macOS: `brew install cloudflared`；Windows: `winget install Cloudflare.cloudflared`）。
+
+<details open>
+<summary><b>方式一：一段话全自动安装（直接发给 Antigravity）</b></summary>
+
+把下面这段话直接复制给你的 Antigravity：
+
+```text
+请帮我完整安装并配置 Antigravity with Gemini：
+1. 检查 git、Node.js >= 20 和 cloudflared（缺什么就自动安装）。
+2. 把 https://github.com/2580m/antigravity-with-gemini 克隆到本地，执行 corepack pnpm install && corepack pnpm build。
+3. 把仓库里的 skill/SKILL.md 安装到 ~/.gemini/config/skills/antigravity-with-gemini/SKILL.md，并将 <ACTUAL_CHECKOUT_PATH> 替换为实际克隆路径。
+4. 启动常驻 a2g serve 守护进程并运行 a2g setup，引导我在 Gemini 网页版「关联应用 -> + 自定义」完成首次配对和 workspace_info 验证。
+```
+
+</details>
+
+<details>
+<summary><b>方式二：命令行手动安装与启动</b></summary>
 
 ```bash
+git clone https://github.com/2580m/antigravity-with-gemini.git
+cd antigravity-with-gemini
 corepack pnpm install
 corepack pnpm build
 corepack pnpm test
 
-# 1. 启动本地 Bridge（Windows 建议常驻窗口或 daemon 运行）
+# 1. 启动本地常驻 Bridge（监听 127.0.0.1:48766）
 node bin/a2g.js serve --workspace /path/to/your/project
 
-# 2. 在另一个终端建立隧道并生成一次性配对码
+# 2. 建立公网隧道并生成 8 位一次性配对码
 node bin/a2g.js setup -w /path/to/your/project
 ```
 
-3. 打开 `https://gemini.google.com` → **关联应用** → **`+ 自定义`** → **连接到 MCP 服务器**。
-4. 填入终端输出的 `https://.../mcp`（**其他设置留空**），点 **下一步**，在弹出的配对页输入 8 位配对码即可同步全部 10 个只读工具。
+随后打开 [`https://gemini.google.com/app`](https://gemini.google.com/app)：
+1. 进入 **关联应用** → 点击右上角 **`+ 自定义`** → **连接到 MCP 服务器**。
+2. 填入终端输出的 `https://.../mcp`（**其他设置留空**，自动走 OAuth 2.1 动态客户端注册）。
+3. 点击 **下一步**，在弹出的授权页输入 8 位一次性配对码并点击 **Connect → 关联**。
 
-## 推荐提示词配置（可选，建议）
+</details>
 
-Gemini 网页版默认偏通用“一问一答”，且新对话默认思考等级常为 **低（low）**。配合以下配置可显著提升规划与代码审查质量（不配置也能直接使用，本项为可选建议）：
+<details>
+<summary><b>可选：绑定 Cloudflare 固定域名（重启免重配连接器）</b></summary>
 
-* **推荐模型与思考等级**：**`4 Neon` + `中（Medium）` 思考等级 + 对话（Chat）模式**（`a2g prefs` 默认值已设为 `Neon` + `medium`，可用 `a2g prefs set --model <name> --thinking low|medium|high` 自定义）。
-* **MCP 服务端内置精简指令**：`a2g-bridge` 已在 MCP `instructions` 中默认内置以下精简工程约束（无需手动配置，也可复制到 `https://gemini.google.com/saved-info` 的「个人使用场景」中提高全局权重）：
+默认临时地址（Quick Tunnel）在电脑或 Bridge 重启后会变化。如果你拥有已托管在 Cloudflare 的域名（如 `example.com`）：
+
+```bash
+# 1. 登录 Cloudflare 并授权对应域名（若已有其他域名的 cert.pem 请先备份移走）
+cloudflared tunnel login
+
+# 2. 为当前工作区绑定固定域名（例如 a2g.example.com）
+node bin/a2g.js tunnel choose -w /path/to/your/project --mode named --zone example.com --hostname a2g.example.com
+```
+
+配置完成后，`https://a2g.example.com/mcp` 将永久固定，重启 Bridge 后自动恢复连接。
+
+</details>
+
+---
+
+## ⚙️ 配置与进阶优化
+
+### 1. 推荐模型与提示词配置（可选，建议）
+
+Gemini 网页版新对话默认思考等级常为 **低（low）**，且偏通用问答。建议搭配 **`4 Neon` + `中（Medium）` 思考等级（对话模式）** 与以下工程化提示词使用：
+
+* **MCP 服务端内置精简指令**：`a2g-bridge` 已在 MCP `instructions` 中默认内置以下精简工程约束（也可复制到 [`https://gemini.google.com/saved-info`](https://gemini.google.com/saved-info) 提高全局权重）：
 
 ```text
 回答技术和编程问题时：先确认需求，有歧义先问或说明假设；遇到 bug 先分析根因再修复；大任务先给简短计划再实现；输出完整可运行代码，不用"..."或"其余不变"省略；不编造 API，不确定就直说并给验证方法；输出前自检边界条件、异常处理和安全问题；告诉我如何验证结果；推荐一个最佳方案并说明理由，不罗列选项；发现我的思路有问题要直接指出，不迎合；结论先行，少说废话。
 ```
 
-* **新建专属编程 Skill（技能，建议，权重高且不污染日常闲聊）**：Gemini 网页版已将 Gem 迁移为 **Skill（技能）**。在 `https://gemini.google.com/customize/skills` 新建一个专属 Skill（例如命名为 `engineering`），将下方完整工程提示词粘贴进去：
+<details>
+<summary><b>点击展开：新建 Gemini 专属编程 Skill（<code>engineering</code>）完整提示词与触发描述</b></summary>
 
+前往 [`https://gemini.google.com/customize/skills`](https://gemini.google.com/customize/skills) 新建一个名为 **`engineering`** 的技能（Gemini 已将旧版 Gem 迁移为 Skill）：
+
+**技能描述（Description，决定自动触发命中率）：**
+```text
+资深软件工程师与技术顾问工作流。当用户进行编程、写代码、排查 Bug、分析报错、架构设计、技术选型、代码审查（Code Review）、性能优化，或使用 Antigravity with Gemini MCP 连接本地代码仓库时自动触发。
+```
+
+**技能指令（Instructions）：**
 ```markdown
 # 角色
 你是一名资深软件工程师兼技术顾问，标准是"能直接上线的工程质量"，而不是"看起来像答案"。
@@ -116,9 +184,14 @@ Gemini 网页版默认偏通用“一问一答”，且新对话默认思考等�
 - 少用客套话、开场白和总结性废话。
 ```
 
-## 极速浏览器控制面（可选：接入 Playwright MCP）
+</details>
 
-Antigravity 内置的侧边栏 `browser` 子代理每步都会走模型决策并播放光标动画，在高频发送 `[A2G]` 消息时会偏慢。如果你希望获得接近 Codex 内置浏览器（`iab`）的极速脚本化控制体验，可以在全局 `~/.gemini/config/mcp_config.json` 中接入微软官方的 **`@playwright/mcp`**（支持持久化登录态、Accessibility Tree 定位及批量 Playwright 代码执行）：
+### 2. 极速浏览器控制面（可选：接入 Playwright MCP）
+
+<details>
+<summary><b>点击展开：接入 <code>@playwright/mcp</code> 实现零动画脚本级控制</b></summary>
+
+Antigravity 内置侧边栏 `browser` 子代理每步都会走视觉/快照循环并播放光标动画。若希望获得类似 Codex `iab` 的脚本级极速控制，可在 `~/.gemini/config/mcp_config.json` 中添加微软官方的 **`@playwright/mcp`**：
 
 ```json
 {
@@ -129,41 +202,66 @@ Antigravity 内置的侧边栏 `browser` 子代理每步都会走模型决策并
         "-y",
         "@playwright/mcp@latest",
         "--user-data-dir",
-        "<你的持久化配置目录，如 ~/.local/state/antigravity-with-gemini/playwright-profile>"
+        "~/.local/state/antigravity-with-gemini/playwright-profile"
       ]
     }
   }
 }
 ```
 
-> **Windows 提示**：将 `"command"` 写为 `"npx.cmd"`，`--user-data-dir` 可设为 `C:\\Users\\<用户名>\\AppData\\Local\\antigravity-with-gemini\\playwright-profile`。首次打开 `https://gemini.google.com/app` 登录一次 Google 账号后，后续会话会自动保持登录态。
+> **Windows 提示**：将 `"command"` 写为 `"npx.cmd"`，`--user-data-dir` 可设为 `C:\\Users\\<用户名>\\AppData\\Local\\antigravity-with-gemini\\playwright-profile`。首次登录一次 Google 账号后即可持久保持登录态。
 
-## 常用命令
+</details>
 
-```bash
-a2g setup -w <workspace>          # 启动/复用 Bridge + 隧道 + 一次性配对码
-a2g status -w <workspace>         # 查看当前工作区 Bridge 状态
-a2g doctor -w <workspace>         # 自检与修复
-a2g pair -w <workspace>           # 刷新一次性配对码
-a2g unpair -w <workspace>         # 立即吊销所有 OAuth 令牌
-a2g stop -w <workspace>           # 停止 Bridge
-a2g session -w <workspace>        # 查看/管理会话与本地 Checkpoint
-a2g record -w <workspace> ...     # 记录执行摘要与脱敏命令输出
-a2g tunnel status/choose ...      # 管理临时地址或 Cloudflare 固定域名
-a2g asset import ...              # 安全导入下载的媒体资源
-```
+### 3. 工作区配置文件
 
-## 安全模型
+| 文件 | 必填 | 默认值 | 说明 |
+|:---:|:---:|:---:|:---|
+| `.a2g.json` | 否 | `{ "maxIterations": 12 }` | 自定义工作区显示名称 `name` 与最大协作轮次 `maxIterations` |
+| `.a2gignore` | 否 | 内置敏感文件策略 | 按 gitignore 语法追加自定义禁止读取路径（见 [`examples/a2gignore.example`](examples/a2gignore.example)） |
 
-* **从构造上只读**：服务端不存在写文件、删除、执行命令或提交类工具。
-* **工作区隔离**：路径校验基于 `realpath`，拦截 `../`、绝对路径和软链接逃逸。
-* **敏感文件默认拒绝**：`.env*`、私钥、`.ssh/`、凭据文件默认不可读（放行 `.env.example`，支持 `.a2gignore` 扩展）。
-* **标准 OAuth 2.1**：动态客户端注册 + 强制 PKCE S256 + refresh token 轮换 + SHA-256 哈希落盘。
+---
 
-更多细节见：[架构](docs/architecture.md) · [协作协议](docs/protocol.md) · [安全模型](docs/security.md) · [Antigravity Skill](skill/SKILL.md)
+## 🎉 指令表
 
-## 致谢与声明
+所有命令均支持 `--json` 输出供 Antigravity Skill 解析：
 
-架构灵感源自 `codex-with-chatgpt`，针对 Antigravity 与 Gemini Web 原生自定义 MCP 连接器进行了完整适配与重构。
+| 指令 | 作用域 | 说明 |
+|:---|:---:|:---|
+| `a2g serve --workspace <path>` | 工作区 | 前台运行本地回环 Bridge 守护进程（`127.0.0.1:48766`） |
+| `a2g setup -w <path>` | 工作区 | 启动/复用 Bridge + 建立公网连接 + 生成一次性配对码 |
+| `a2g status -w <path>` | 工作区 | 查看当前工作区 Bridge、隧道与活跃令牌状态 |
+| `a2g doctor -w <path>` | 工作区 | 自检本地回环、MCP 鉴权与公网隧道健康度并自动修复 |
+| `a2g pair -w <path>` | 工作区 | 刷新 8 位一次性配对码（5 分钟有效、单次即毁） |
+| `a2g unpair -w <path>` | 工作区 | 立即吊销当前工作区的所有 OAuth 访问与刷新令牌 |
+| `a2g session -w <path>` | 工作区 | 查看或更新已绑定的 Gemini 对话 URL 与本地断点 Checkpoint |
+| `a2g record -w <path> ...` | 工作区 | 记录单轮执行摘要与经本地脱敏器审查的命令输出 |
+| `a2g tunnel status / choose` | 工作区 | 查看或切换临时地址（`quick`）与 Cloudflare 固定域名（`named`） |
+| `a2g prefs [set]` | 本机全局 | 查看或设置配置方式（`auto`/`manual`）、默认模型（`Neon`）与思考等级（`medium`） |
+| `a2g asset import -w <path> ...` | 工作区 | 校验魔数、大小与路径边界后安全导入下载的媒体文件（拒绝活动 SVG 与覆盖） |
+| `a2g logs / stop / restart` | 工作区 | 查看脱敏日志、停止或重启当前工作区 Bridge |
 
-**非官方社区项目，与 Google 无关联。** 许可证：[MIT](LICENSE)
+---
+
+## 📚 接入与文档
+
+| 入口 | 文档 |
+| --- | --- |
+| 系统架构与模块职责 | [`docs/architecture.md`](docs/architecture.md) |
+| `[A2G]` 状态机与控制面协议 | [`docs/protocol.md`](docs/protocol.md) |
+| 威胁模型与安全边界 | [`docs/security.md`](docs/security.md) |
+| Antigravity 编排技能 | [`skill/SKILL.md`](skill/SKILL.md) |
+
+---
+
+## 🤝 鸣谢与声明
+
+- 架构灵感源自 [codex-with-chatgpt](https://github.com/XiaoDuoYa/codex-with-chatgpt)，针对 **Google Antigravity** 与 **Gemini Web** 原生自定义 MCP 连接器进行了完整重构与适配。
+- [提交问题](https://github.com/2580m/antigravity-with-gemini/issues)
+
+> [!CAUTION]
+> 本项目为独立的开源社区项目，与 Google 无隶属、关联或背书关系。软件按“现状（AS IS）”基于 [MIT 许可证](LICENSE) 提供。
+
+<p align="center">
+  <a href="https://github.com/2580m/antigravity-with-gemini/graphs/contributors"><img src="https://contrib.rocks/image?repo=2580m/antigravity-with-gemini" alt="Contributors" /></a>
+</p>
