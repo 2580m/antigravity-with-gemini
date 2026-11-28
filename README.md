@@ -49,6 +49,28 @@ Measured on this repository (93 files / 470 KB excluding `.git`, `node_modules`,
 | **`execution_output`** | 32.7 KB (800-line) test log → **8.1 KB** sanitized | ~**75%** cap on huge logs | Redacts tokens/paths and blocks private-key material |
 | **Cross-chat `HANDOFF`** | Capped structured checkpoint fields (400–800 chars each) | Drops prior chat prose | Replacement chat re-reads ground-truth code via MCP |
 
+## Fast Browser Control Plane (Optional: Playwright MCP)
+
+Antigravity's built-in `browser` subagent runs a visual step-by-step loop, which can feel slow for frequent `[A2G]` control messages. For fast, scriptable browser automation with persistent login state (similar to Codex's `iab`), add Microsoft's official **`@playwright/mcp`** to `~/.gemini/config/mcp_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--user-data-dir",
+        "<persistent-profile-dir>"
+      ]
+    }
+  }
+}
+```
+
+> On Windows, use `"command": "npx.cmd"`. Sign in to `https://gemini.google.com/app` once in the persistent profile and subsequent sessions stay authenticated.
+
 ## Documentation
 
 - [Architecture](docs/architecture.md)

@@ -116,6 +116,28 @@ Gemini 网页版默认偏通用“一问一答”，且新对话默认思考等�
 - 少用客套话、开场白和总结性废话。
 ```
 
+## 极速浏览器控制面（可选：接入 Playwright MCP）
+
+Antigravity 内置的侧边栏 `browser` 子代理每步都会走模型决策并播放光标动画，在高频发送 `[A2G]` 消息时会偏慢。如果你希望获得接近 Codex 内置浏览器（`iab`）的极速脚本化控制体验，可以在全局 `~/.gemini/config/mcp_config.json` 中接入微软官方的 **`@playwright/mcp`**（支持持久化登录态、Accessibility Tree 定位及批量 Playwright 代码执行）：
+
+```json
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--user-data-dir",
+        "<你的持久化配置目录，如 ~/.local/state/antigravity-with-gemini/playwright-profile>"
+      ]
+    }
+  }
+}
+```
+
+> **Windows 提示**：将 `"command"` 写为 `"npx.cmd"`，`--user-data-dir` 可设为 `C:\\Users\\<用户名>\\AppData\\Local\\antigravity-with-gemini\\playwright-profile`。首次打开 `https://gemini.google.com/app` 登录一次 Google 账号后，后续会话会自动保持登录态。
+
 ## 常用命令
 
 ```bash
