@@ -1,0 +1,7 @@
+# Additional workspace-relative paths to deny from Gemini Web MCP access.
+# Sensitive files (.env*, *.pem, *.key, .ssh/, credentials.json, etc.) are
+# already denied by default.
+
+secrets/
+*.local.json
+internal-notes/
