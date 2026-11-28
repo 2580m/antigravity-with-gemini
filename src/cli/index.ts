@@ -29,7 +29,14 @@ import {
 } from "../tunnel/state.js";
 import { Logger } from "../logger/index.js";
 import { getStateDir } from "../config/paths.js";
-import { mergeUiPrefs, readUiPrefs, SETUP_MODES, type SetupMode } from "../config/ui-prefs.js";
+import {
+  mergeUiPrefs,
+  readUiPrefs,
+  SETUP_MODES,
+  THINKING_LEVELS,
+  type SetupMode,
+  type ThinkingLevel,
+} from "../config/ui-prefs.js";
 import {
   DEFAULT_CONNECTOR_NAME,
   GEMINI_APP_URL,
@@ -1035,26 +1042,40 @@ acceptUnusedWorkspaceOption(
     if (prefs.setupMode === "auto") say("配置方式：AI 自动化配置（预览版）");
     else if (prefs.setupMode === "manual") say("配置方式：手动教学配置");
     else say("配置方式：尚未选择");
+    say(`默认模型：${prefs.preferredModel}${prefs.remembered.preferredModel ? "" : "（默认）"}`);
+    say(`默认思考等级：${prefs.preferredThinking}${prefs.remembered.preferredThinking ? "" : "（默认）"}`);
   });
 
 acceptUnusedWorkspaceOption(
   prefsCmd
     .command("set")
-    .description("Save a Gemini setup choice for this machine")
+    .description("Save Gemini preferences for this machine")
     .option("--setup-mode <mode>", "auto (preview) or manual")
+    .option("--model <name>", "preferred Gemini Web model (default: Neon)")
+    .option("--thinking <level>", "preferred thinking level: low, medium, or high (default: medium)")
     .option("--json", "machine-readable output", false)
 )
-  .action((opts: { setupMode?: string; json: boolean }) => {
+  .action((opts: { setupMode?: string; model?: string; thinking?: string; json: boolean }) => {
     try {
       const modeRaw = opts.setupMode?.trim().toLowerCase();
+      const modelRaw = opts.model?.trim();
+      const thinkingRaw = opts.thinking?.trim().toLowerCase();
       if (modeRaw && !SETUP_MODES.includes(modeRaw as SetupMode)) {
         throw new Error(`setup-mode must be one of ${SETUP_MODES.join(", ")}`);
       }
-      if (!modeRaw) {
-        throw new Error("nothing to save: pass --setup-mode");
+      if (thinkingRaw && !THINKING_LEVELS.includes(thinkingRaw as ThinkingLevel)) {
+        throw new Error(`thinking must be one of ${THINKING_LEVELS.join(", ")}`);
+      }
+      if (opts.model !== undefined && !modelRaw) {
+        throw new Error("model must be a non-empty string");
+      }
+      if (!modeRaw && !modelRaw && !thinkingRaw) {
+        throw new Error("nothing to save: pass --setup-mode, --model, or --thinking");
       }
       const prefs = mergeUiPrefs({
-        setupMode: modeRaw as SetupMode,
+        setupMode: modeRaw as SetupMode | undefined,
+        preferredModel: modelRaw,
+        preferredThinking: thinkingRaw as ThinkingLevel | undefined,
       });
       if (opts.json) {
         say(JSON.stringify({ ok: true, ...prefs }));
@@ -1062,6 +1083,8 @@ acceptUnusedWorkspaceOption(
       }
       if (modeRaw === "auto") check("已记住配置方式：AI 自动化配置（预览版）");
       if (modeRaw === "manual") check("已记住配置方式：手动教学配置");
+      if (modelRaw) check(`已记住默认模型：${prefs.preferredModel}`);
+      if (thinkingRaw) check(`已记住默认思考等级：${prefs.preferredThinking}`);
     } catch (error) {
       handleCliError(error, opts.json);
     }

@@ -2,8 +2,13 @@ import path from "node:path";
 import { getStateDir, readJsonIfExists, writeSecureJson } from "./paths.js";
 
 export type SetupMode = "auto" | "manual";
+export type ThinkingLevel = "low" | "medium" | "high";
 
 export const SETUP_MODES: readonly SetupMode[] = ["auto", "manual"];
+export const THINKING_LEVELS: readonly ThinkingLevel[] = ["low", "medium", "high"];
+
+export const DEFAULT_GEMINI_MODEL = "Neon";
+export const DEFAULT_THINKING_LEVEL: ThinkingLevel = "medium";
 
 /** Shown once, before the first Gemini connection on this machine. */
 export const SETUP_CHOICE_PROMPT = [
@@ -24,14 +29,20 @@ export const SETUP_CHOICE_PROMPT = [
 
 interface StoredUiPrefs {
   setupMode?: SetupMode;
+  preferredModel?: string;
+  preferredThinking?: ThinkingLevel;
   updatedAt: string;
 }
 
 export interface UiPrefsView {
   setupMode: SetupMode | null;
+  preferredModel: string;
+  preferredThinking: ThinkingLevel;
   setupChoicePrompt: string;
   remembered: {
     setupMode: boolean;
+    preferredModel: boolean;
+    preferredThinking: boolean;
   };
 }
 
@@ -43,8 +54,17 @@ function readStored(): StoredUiPrefs | null {
   const raw = readJsonIfExists<StoredUiPrefs>(prefsFile());
   if (!raw || typeof raw !== "object") return null;
   const setupMode = raw.setupMode === "auto" || raw.setupMode === "manual" ? raw.setupMode : undefined;
+  const preferredModel =
+    typeof raw.preferredModel === "string" && raw.preferredModel.trim() !== ""
+      ? raw.preferredModel.trim().slice(0, 80)
+      : undefined;
+  const preferredThinking = THINKING_LEVELS.includes(raw.preferredThinking as ThinkingLevel)
+    ? (raw.preferredThinking as ThinkingLevel)
+    : undefined;
   return {
     setupMode,
+    preferredModel,
+    preferredThinking,
     updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : new Date().toISOString(),
   };
 }
@@ -52,29 +72,50 @@ function readStored(): StoredUiPrefs | null {
 export function readUiPrefs(): UiPrefsView {
   const stored = readStored();
   const setupMode = stored?.setupMode ?? null;
+  const preferredModel = stored?.preferredModel ?? DEFAULT_GEMINI_MODEL;
+  const preferredThinking = stored?.preferredThinking ?? DEFAULT_THINKING_LEVEL;
   return {
     setupMode,
+    preferredModel,
+    preferredThinking,
     setupChoicePrompt: SETUP_CHOICE_PROMPT,
     remembered: {
       setupMode: setupMode !== null,
+      preferredModel: stored?.preferredModel !== undefined,
+      preferredThinking: stored?.preferredThinking !== undefined,
     },
   };
 }
 
 export interface UiPrefsPatch {
   setupMode?: SetupMode;
+  preferredModel?: string;
+  preferredThinking?: ThinkingLevel;
 }
 
 export function mergeUiPrefs(patch: UiPrefsPatch): UiPrefsView {
   if (patch.setupMode !== undefined && !SETUP_MODES.includes(patch.setupMode)) {
     throw new Error(`setup-mode must be one of ${SETUP_MODES.join(", ")}`);
   }
+  if (patch.preferredThinking !== undefined && !THINKING_LEVELS.includes(patch.preferredThinking)) {
+    throw new Error(`thinking must be one of ${THINKING_LEVELS.join(", ")}`);
+  }
+  let nextModel: string | undefined;
+  if (patch.preferredModel !== undefined) {
+    const trimmed = patch.preferredModel.trim();
+    if (!trimmed) throw new Error("model must be a non-empty string");
+    nextModel = trimmed.slice(0, 80);
+  }
   const previous = readStored();
   const setupMode = patch.setupMode ?? previous?.setupMode;
+  const preferredModel = nextModel ?? previous?.preferredModel;
+  const preferredThinking = patch.preferredThinking ?? previous?.preferredThinking;
   const stored: StoredUiPrefs = {
     updatedAt: new Date().toISOString(),
   };
   if (setupMode) stored.setupMode = setupMode;
+  if (preferredModel) stored.preferredModel = preferredModel;
+  if (preferredThinking) stored.preferredThinking = preferredThinking;
   writeSecureJson(prefsFile(), stored);
   return readUiPrefs();
 }

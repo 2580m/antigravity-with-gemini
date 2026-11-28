@@ -29,6 +29,10 @@ Gemini stay tiny (< 1 KB) — Gemini pulls whatever files, diffs, or sanitized l
    - Once the daemon is listening, run `a2g setup -w "<workspace>" --json` (it reuses the running daemon so `cloudflared` stays alive as a child of the daemon).
 5. **Doctor gate.** Before sending any `[A2G]` message to Gemini, run `a2g doctor -w "<workspace>" --json`. Do not open Gemini or send `[A2G]` until `bridge.ok` and `mcp.ok` are true and `geminiRepair.needed` is false.
 6. **Use the `browser` subagent** for Gemini Web interactions. Reuse the same browser subagent (`send_message`) throughout one task so the Gemini tab stays open. If Gemini requires login, CAPTCHA, or 2FA, pause and ask the user for that ONE action, then resume the same browser subagent.
+7. **Model & thinking level guard (Chat mode, Neon + Medium by default).** Gemini Web often defaults new chats to `low` thinking. Before sending the Boot Prompt or `INIT` in any new Gemini chat:
+   - Read `a2g prefs --json` → `{ preferredModel, preferredThinking }` (defaults: `"Neon"` and `"medium"`; users can customize via `a2g prefs set --model <name> --thinking low|medium|high`).
+   - Confirm the chat is in **Chat mode** (not Task mode), and check the model/thinking selector in the composer (bottom-right, e.g. `Neon v`). If it does not match `preferredModel` + `preferredThinking`, switch it first before sending the message.
+   - Reuse the saved `long-chat` URL across iterations so you do not have to re-select the model on every turn.
 
 ## Locations
 
