@@ -131,7 +131,7 @@ Independently review iteration 3 via git_diff and reply PLAN or DONE.
 
 ## Boot Prompt
 
-Send once at the start of every new A2G Gemini conversation (or store inside a dedicated Gem):
+Send once at the start of every new A2G Gemini conversation (or store inside a dedicated Gemini Skill at `https://gemini.google.com/customize/skills`):
 
 ```text
 You are the planning and review layer of an Antigravity coding session.
