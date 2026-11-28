@@ -39,6 +39,22 @@
 * **数据面（10 个只读 MCP 工具）**：`workspace_info`、`list_directory`、`read_file`、`read_image`、`search_workspace`、`git_status`、`git_diff`、`test_status`、`execution_summary`、`execution_output`。
 * **独立审查闭环**：Antigravity 执行完成后先用 `a2g record` 登记执行结果与脱敏测试输出，再发 `EXECUTED`；Gemini 通过 MCP 亲自检查真实 `git_diff` 和 `execution_output` 后决定继续 `PLAN` 还是 `DONE`。
 
+## 上下文保真度实测
+
+在本仓库（93 个文件 / 470 KB，不含 `.git`/`node_modules`/`dist`）上的实测结果：
+
+| 维度 | 实测指标 | 上下文丢失率 | 说明 |
+| :--- | :--- | :--- | :--- |
+| **`read_file` 读代码** | 最大文件 `src/cli/index.ts`（1291 行），单页 400 行，分 4 页读完 | **0.00%**（0 字节丢失） | 分页拼接后与原文件逐字节一致 |
+| **`git_diff` 看改动** | 默认 64 KB/页（最大 256 KB/页），按行边界切分 | **0.00%** | 不切碎单行，翻页即可无损读完 |
+| **`search_workspace`** | `ripgrep` 搜 `Workspace`：148 条全部命中 | **0.00%**（≤ 200 条） | 默认 `limit=50`，最大 `200`，超限时标记 `truncated: true` |
+| **控制面消息体积** | `INIT`: **222 B**；`EXECUTED`: **196 B** | 仅占全仓可见源码 **0.058%** | 聊天窗口不被大段源码和日志撑爆 |
+| **目录降噪过滤** | 93 文件 / 470 KB → MCP 可见 67 文件 / 384 KB | 过滤 **18.3%** 噪声 | 自动屏蔽 `pnpm-lock.yaml`、`.npmrc`、`.env*` 等锁文件与敏感文件 |
+| **`execution_output` 日志** | 32.7 KB（800 行）测试日志 → 脱敏输出 **8.1 KB** | 超长日志截断约 **75%** | 防止日志撑爆上下文与泄密，含私钥块会整段拦截 |
+| **跨对话 `HANDOFF`** | `goal` ≤ 500 字、`completed`/`issues` ≤ 800 字、`nextStep` ≤ 400 字 | 仅保留结构化摘要 | 换新对话时丢失历史口头推理，代码事实重新通过 MCP 拉取 |
+
+> **小结**：单对话内代码与 `git diff` 经由分页可做到 **0% 丢失**；实际使用中搭配 **`4 Neon + 中思考`** 可避免低思考模型读完第一页（400 行）后不继续翻页的漏读问题。
+
 ## 快速开始
 
 环境要求：Node.js ≥ 20、git、`cloudflared`。

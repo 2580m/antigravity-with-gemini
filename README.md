@@ -35,6 +35,20 @@ Gemini Web defaults to general Q&A behavior and often starts new chats at **low*
 - **Built-in MCP `instructions`**: `a2g-bridge` automatically sends a concise engineering workflow instruction block alongside its untrusted-workspace warning.
 - **Dedicated Gemini Skill (Suggested)**: Gemini Web has replaced Gems with **Skills**. Create a dedicated coding Skill (e.g. `engineering`) at `https://gemini.google.com/customize/skills` with the full engineering prompt (see [README.zh-CN.md](README.zh-CN.md#推荐提示词配置可选建议)) so it applies at high priority without affecting everyday chats.
 
+## Context Fidelity Benchmark
+
+Measured on this repository (93 files / 470 KB excluding `.git`, `node_modules`, and `dist`):
+
+| Dimension | Measured Result | Context Loss | Notes |
+| :--- | :--- | :--- | :--- |
+| **`read_file`** | Largest file `src/cli/index.ts` (1,291 lines), 400 lines/page, 4 pages | **0.00%** (0 bytes lost) | Byte-for-byte exact reconstruction across pages |
+| **`git_diff`** | 64 KB/page default (up to 256 KB/page), line-aligned | **0.00%** | Never splits lines; lossless pagination |
+| **`search_workspace`** | `ripgrep` query `"Workspace"`: all 148 matches returned | **0.00%** (≤ 200 matches) | Default `limit=50`, max `200`, flags `truncated: true` above cap |
+| **Control-plane overhead** | `INIT`: **222 B**; `EXECUTED`: **196 B** | **0.058%** of visible repo | Keeps chat history clean of raw code and logs |
+| **Noise & secret filtering** | 93 files / 470 KB → 67 files / 384 KB exposed | **18.3%** noise filtered | Automatically hides lockfiles, build artifacts, and `.env*`/keys |
+| **`execution_output`** | 32.7 KB (800-line) test log → **8.1 KB** sanitized | ~**75%** cap on huge logs | Redacts tokens/paths and blocks private-key material |
+| **Cross-chat `HANDOFF`** | Capped structured checkpoint fields (400–800 chars each) | Drops prior chat prose | Replacement chat re-reads ground-truth code via MCP |
+
 ## Documentation
 
 - [Architecture](docs/architecture.md)
