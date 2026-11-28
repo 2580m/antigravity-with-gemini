@@ -9,7 +9,7 @@ importers:
   .:
     dependencies:
       '@modelcontextprotocol/sdk':
-        specifier: latest
+        specifier: ^1.32.2
         version: 1.32.2(zod@3.25.76)
       commander:
         specifier: ^14.0.0
